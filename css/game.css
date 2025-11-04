@@ -5,8 +5,81 @@
  * Includes game arena styling, UI overlays, and game-specific animations.
  * 
  * Author: Great Emu War Project
- * Version: 1.0.0
+ * Version: 2.0.0 - Endless Survival Mode
  */
+
+/* =======================
+   ENHANCED EMU SPRITES
+   ======================= */
+
+/**
+ * Better emu sprite with CSS enhancements
+ */
+.emu-sprite {
+    position: relative;
+    display: inline-block;
+    font-size: 3rem;
+    filter: drop-shadow(3px 3px 6px rgba(0, 0, 0, 0.3));
+    transition: transform 0.05s ease-out;
+}
+
+.emu-sprite.running {
+    animation: emuRun 0.3s ease-in-out infinite;
+}
+
+@keyframes emuRun {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-5px) rotate(2deg); }
+}
+
+/**
+ * Crop sprite with better visuals
+ */
+.crop-sprite {
+    font-size: 2rem;
+    filter: drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.2));
+    transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.crop-sprite.destroyed {
+    opacity: 0;
+    transform: scale(0) rotate(180deg);
+}
+
+.crop-sprite:hover {
+    transform: scale(1.1);
+}
+
+/**
+ * Soldier sprite enhancements
+ */
+.soldier-sprite {
+    font-size: 2rem;
+    filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.4));
+    animation: soldierLook 3s ease-in-out infinite;
+}
+
+@keyframes soldierLook {
+    0%, 100% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
+}
+
+/**
+ * Bullet enhancements
+ */
+.bullet-sprite {
+    width: 10px;
+    height: 6px;
+    background: linear-gradient(90deg, #fef3c7, #fbbf24, #f59e0b);
+    border-radius: 3px;
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.8), 0 0 4px rgba(251, 191, 36, 0.6);
+    animation: bulletPulse 0.3s ease-in-out infinite;
+}
+
+@keyframes bulletPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
 
 /* =======================
    GAME ARENA STYLES

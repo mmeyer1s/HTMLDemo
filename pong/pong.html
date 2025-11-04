@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pong Game</title>
+    <title>Classic Pong Game</title>
     <style>
         * {
             margin: 0;
@@ -12,7 +12,7 @@
         }
 
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #7c5cbf 0%, #6b5cb5 100%);
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -23,79 +23,72 @@
         }
 
         h1 {
-            margin-bottom: 20px;
-            font-size: 3em;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+            font-size: 3.5em;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.4);
+            font-weight: bold;
         }
 
         #gameCanvas {
-            background: #1a1a2e;
+            background: #2a2d3a;
             border: 4px solid white;
-            border-radius: 10px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            cursor: none;
+            border-radius: 15px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
         }
 
         .controls {
-            margin-top: 20px;
+            margin-top: 25px;
             text-align: center;
-            font-size: 1.2em;
-            background: rgba(255, 255, 255, 0.1);
-            padding: 15px 30px;
-            border-radius: 10px;
+            font-size: 1.1em;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 20px 40px;
+            border-radius: 15px;
             backdrop-filter: blur(10px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
         }
 
         .controls p {
-            margin: 5px 0;
+            margin: 8px 0;
         }
 
         .game-info {
             display: flex;
-            gap: 50px;
-            margin-bottom: 10px;
-            font-size: 1.5em;
+            gap: 100px;
+            margin-bottom: 20px;
+            font-size: 2em;
+            font-weight: bold;
         }
 
         .score {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 10px 20px;
-            border-radius: 10px;
-            min-width: 150px;
+            background: rgba(255, 255, 255, 0.25);
+            padding: 15px 40px;
+            border-radius: 15px;
+            min-width: 200px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
         }
 
         #startButton {
-            background: #4CAF50;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
             border: none;
-            padding: 15px 40px;
-            font-size: 1.2em;
-            border-radius: 25px;
+            padding: 18px 50px;
+            font-size: 1.3em;
+            border-radius: 30px;
             cursor: pointer;
             margin-top: 15px;
             transition: all 0.3s;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+            font-weight: bold;
         }
 
         #startButton:hover {
-            background: #45a049;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.4);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
         }
 
         #startButton:active {
             transform: translateY(0);
-        }
-
-        .game-over {
-            position: absolute;
-            font-size: 2em;
-            font-weight: bold;
-            display: none;
-            background: rgba(0, 0, 0, 0.8);
-            padding: 30px 60px;
-            border-radius: 15px;
-            animation: fadeIn 0.5s;
         }
 
         @keyframes fadeIn {
@@ -105,44 +98,45 @@
     </style>
 </head>
 <body>
-    <h1>PONG</h1>
+    <h1>🏓 Classic Pong Game 🏓</h1>
     
     <div class="game-info">
         <div class="score">
-            <div>Player: <span id="playerScore">0</span></div>
+            <div>Player 1: <span id="player1Score">0</span></div>
         </div>
         <div class="score">
-            <div>Computer: <span id="computerScore">0</span></div>
+            <div>Player 2: <span id="player2Score">0</span></div>
         </div>
     </div>
 
-    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <canvas id="gameCanvas" width="1000" height="600"></canvas>
     
     <div class="controls">
         <button id="startButton">Start Game</button>
-        <p><strong>Controls:</strong> Move mouse up/down to control your paddle</p>
-        <p><strong>Goal:</strong> First to 10 points wins!</p>
+        <p><strong>Player 1 Controls:</strong> W (up) / S (down)</p>
+        <p><strong>Player 2 Controls:</strong> ↑ (up) / ↓ (down)</p>
+        <p><strong>Goal:</strong> First to 5 points wins! 🏆</p>
     </div>
 
     <script>
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const startButton = document.getElementById('startButton');
-        const playerScoreElement = document.getElementById('playerScore');
-        const computerScoreElement = document.getElementById('computerScore');
+        const player1ScoreElement = document.getElementById('player1Score');
+        const player2ScoreElement = document.getElementById('player2Score');
 
         // Game state
         let gameRunning = false;
         let animationId;
 
         // Paddle properties
-        const paddleWidth = 10;
+        const paddleWidth = 15;
         const paddleHeight = 100;
-        const paddleSpeed = 8;
+        const paddleSpeed = 7;
 
-        // Player paddle (left)
-        const player = {
-            x: 10,
+        // Player 1 paddle (left)
+        const player1 = {
+            x: 20,
             y: canvas.height / 2 - paddleHeight / 2,
             width: paddleWidth,
             height: paddleHeight,
@@ -150,9 +144,9 @@
             dy: 0
         };
 
-        // Computer paddle (right)
-        const computer = {
-            x: canvas.width - paddleWidth - 10,
+        // Player 2 paddle (right)
+        const player2 = {
+            x: canvas.width - paddleWidth - 20,
             y: canvas.height / 2 - paddleHeight / 2,
             width: paddleWidth,
             height: paddleHeight,
@@ -164,19 +158,39 @@
         const ball = {
             x: canvas.width / 2,
             y: canvas.height / 2,
-            radius: 8,
-            speed: 5,
-            dx: 5,
-            dy: 5
+            radius: 10,
+            speed: 6,
+            dx: 6,
+            dy: 4
         };
 
-        // Mouse position
-        let mouseY = canvas.height / 2;
+        // Keyboard state
+        const keys = {
+            w: false,
+            s: false,
+            ArrowUp: false,
+            ArrowDown: false
+        };
 
         // Event listeners
-        canvas.addEventListener('mousemove', (e) => {
-            const rect = canvas.getBoundingClientRect();
-            mouseY = e.clientY - rect.top;
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'w' || e.key === 'W') keys.w = true;
+            if (e.key === 's' || e.key === 'S') keys.s = true;
+            if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                keys.ArrowUp = true;
+            }
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                keys.ArrowDown = true;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'w' || e.key === 'W') keys.w = false;
+            if (e.key === 's' || e.key === 'S') keys.s = false;
+            if (e.key === 'ArrowUp') keys.ArrowUp = false;
+            if (e.key === 'ArrowDown') keys.ArrowDown = false;
         });
 
         startButton.addEventListener('click', () => {
@@ -210,29 +224,24 @@
         }
 
         function drawPaddles() {
-            // Player paddle (gradient)
-            const playerGradient = ctx.createLinearGradient(player.x, 0, player.x + player.width, 0);
-            playerGradient.addColorStop(0, '#00d4ff');
-            playerGradient.addColorStop(1, '#0099cc');
-            ctx.fillStyle = playerGradient;
-            ctx.fillRect(player.x, player.y, player.width, player.height);
+            // Player 1 paddle (green)
+            const player1Gradient = ctx.createLinearGradient(player1.x, 0, player1.x + player1.width, 0);
+            player1Gradient.addColorStop(0, '#00ff88');
+            player1Gradient.addColorStop(1, '#00cc66');
+            ctx.fillStyle = player1Gradient;
+            ctx.fillRect(player1.x, player1.y, player1.width, player1.height);
 
-            // Computer paddle (gradient)
-            const computerGradient = ctx.createLinearGradient(computer.x, 0, computer.x + computer.width, 0);
-            computerGradient.addColorStop(0, '#ff4444');
-            computerGradient.addColorStop(1, '#cc0000');
-            ctx.fillStyle = computerGradient;
-            ctx.fillRect(computer.x, computer.y, computer.width, computer.height);
+            // Player 2 paddle (pink/magenta)
+            const player2Gradient = ctx.createLinearGradient(player2.x, 0, player2.x + player2.width, 0);
+            player2Gradient.addColorStop(0, '#ff3388');
+            player2Gradient.addColorStop(1, '#ff0066');
+            ctx.fillStyle = player2Gradient;
+            ctx.fillRect(player2.x, player2.y, player2.width, player2.height);
         }
 
         function drawBall() {
-            // Ball with glow effect
-            const gradient = ctx.createRadialGradient(ball.x, ball.y, 0, ball.x, ball.y, ball.radius);
-            gradient.addColorStop(0, '#ffffff');
-            gradient.addColorStop(0.8, '#ffff00');
-            gradient.addColorStop(1, '#ff6600');
-            
-            ctx.fillStyle = gradient;
+            // Simple white ball
+            ctx.fillStyle = '#ffffff';
             ctx.beginPath();
             ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
             ctx.fill();
@@ -256,23 +265,20 @@
         function update() {
             if (!gameRunning) return;
 
-            // Move player paddle towards mouse
-            if (mouseY < player.y + player.height / 2 && player.y > 0) {
-                player.y -= paddleSpeed;
-            } else if (mouseY > player.y + player.height / 2 && player.y < canvas.height - player.height) {
-                player.y += paddleSpeed;
+            // Move player 1 paddle (W/S keys)
+            if (keys.w && player1.y > 0) {
+                player1.y -= paddleSpeed;
+            }
+            if (keys.s && player1.y < canvas.height - player1.height) {
+                player1.y += paddleSpeed;
             }
 
-            // Simple AI for computer paddle
-            const computerCenter = computer.y + computer.height / 2;
-            const aiSpeed = 4; // Slightly slower than player for fair gameplay
-            
-            if (ball.x > canvas.width / 2) { // Only move when ball is on computer's side
-                if (ball.y < computerCenter - 20 && computer.y > 0) {
-                    computer.y -= aiSpeed;
-                } else if (ball.y > computerCenter + 20 && computer.y < canvas.height - computer.height) {
-                    computer.y += aiSpeed;
-                }
+            // Move player 2 paddle (Arrow keys)
+            if (keys.ArrowUp && player2.y > 0) {
+                player2.y -= paddleSpeed;
+            }
+            if (keys.ArrowDown && player2.y < canvas.height - player2.height) {
+                player2.y += paddleSpeed;
             }
 
             // Move ball
@@ -284,43 +290,44 @@
                 ball.dy *= -1;
             }
 
-            // Ball collision with paddles
-            if (ball.x - ball.radius < player.x + player.width &&
-                ball.y > player.y &&
-                ball.y < player.y + player.height &&
+            // Ball collision with player 1 paddle
+            if (ball.x - ball.radius < player1.x + player1.width &&
+                ball.y > player1.y &&
+                ball.y < player1.y + player1.height &&
                 ball.dx < 0) {
                 
                 // Calculate hit position for angle variation
-                const hitPos = (ball.y - (player.y + player.height / 2)) / (player.height / 2);
-                ball.dy = hitPos * 5;
-                ball.dx *= -1.05; // Increase speed slightly
+                const hitPos = (ball.y - (player1.y + player1.height / 2)) / (player1.height / 2);
+                ball.dy = hitPos * 6;
+                ball.dx *= -1.08; // Increase speed slightly
             }
 
-            if (ball.x + ball.radius > computer.x &&
-                ball.y > computer.y &&
-                ball.y < computer.y + computer.height &&
+            // Ball collision with player 2 paddle
+            if (ball.x + ball.radius > player2.x &&
+                ball.y > player2.y &&
+                ball.y < player2.y + player2.height &&
                 ball.dx > 0) {
                 
-                const hitPos = (ball.y - (computer.y + computer.height / 2)) / (computer.height / 2);
-                ball.dy = hitPos * 5;
-                ball.dx *= -1.05;
+                const hitPos = (ball.y - (player2.y + player2.height / 2)) / (player2.height / 2);
+                ball.dy = hitPos * 6;
+                ball.dx *= -1.08;
             }
 
             // Score points
             if (ball.x - ball.radius < 0) {
-                computer.score++;
-                computerScoreElement.textContent = computer.score;
+                player2.score++;
+                player2ScoreElement.textContent = player2.score;
                 resetBall();
                 checkWin();
             } else if (ball.x + ball.radius > canvas.width) {
-                player.score++;
-                playerScoreElement.textContent = player.score;
+                player1.score++;
+                player1ScoreElement.textContent = player1.score;
                 resetBall();
                 checkWin();
             }
 
             // Cap ball speed
-            const maxSpeed = 12;
+            const maxSpeed = 15;
             if (Math.abs(ball.dx) > maxSpeed) {
                 ball.dx = ball.dx > 0 ? maxSpeed : -maxSpeed;
             }
@@ -329,17 +336,17 @@
         function resetBall() {
             ball.x = canvas.width / 2;
             ball.y = canvas.height / 2;
-            ball.speed = 5;
-            ball.dx = (Math.random() > 0.5 ? 1 : -1) * 5;
-            ball.dy = (Math.random() * 2 - 1) * 5;
+            ball.speed = 6;
+            ball.dx = (Math.random() > 0.5 ? 1 : -1) * 6;
+            ball.dy = (Math.random() * 2 - 1) * 4;
         }
 
         function checkWin() {
-            const winScore = 10;
-            if (player.score >= winScore) {
-                endGame('Player Wins! 🎉');
-            } else if (computer.score >= winScore) {
-                endGame('Computer Wins! 🤖');
+            const winScore = 5;
+            if (player1.score >= winScore) {
+                endGame('🏆 Player 1 Wins! 🏆');
+            } else if (player2.score >= winScore) {
+                endGame('🏆 Player 2 Wins! 🏆');
             }
         }
 
@@ -364,13 +371,13 @@
 
         function startGame() {
             gameRunning = true;
-            player.score = 0;
-            computer.score = 0;
-            playerScoreElement.textContent = '0';
-            computerScoreElement.textContent = '0';
+            player1.score = 0;
+            player2.score = 0;
+            player1ScoreElement.textContent = '0';
+            player2ScoreElement.textContent = '0';
             
-            player.y = canvas.height / 2 - paddleHeight / 2;
-            computer.y = canvas.height / 2 - paddleHeight / 2;
+            player1.y = canvas.height / 2 - paddleHeight / 2;
+            player2.y = canvas.height / 2 - paddleHeight / 2;
             
             resetBall();
             startButton.textContent = 'Game Running...';
@@ -387,6 +394,28 @@
 
         // Initial draw
         draw();
+    </script>
+
+    <!-- Firebase Configuration -->
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js";
+
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+          apiKey: "AIzaSyBfTj1iCxobKoNcnxqxBbNBbxgQXwLTCUw",
+          authDomain: "htcsdemosite.firebaseapp.com",
+          projectId: "htcsdemosite",
+          storageBucket: "htcsdemosite.firebasestorage.app",
+          messagingSenderId: "745298088367",
+          appId: "1:745298088367:web:59271f8328e6240df71f5a",
+          measurementId: "G-N046PYK7TS"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const analytics = getAnalytics(app);
     </script>
 </body>
 </html>

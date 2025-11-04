@@ -35,20 +35,38 @@ function emuGame() {
         score: 0,
         
         /** Player's remaining lives */
-        lives: 3,
+        lives: 10,
         
         /** Number of crops destroyed by the player */
         cropsDestroyed: 0,
+        
+        /** Game start time for tracking play duration */
+        gameStartTime: null,
+        
+        /** Player's name for leaderboard */
+        playerName: '',
+        
+        /** Game difficulty level */
+        difficulty: 1,
+        
+        /** Time survived in seconds */
+        timeSurvived: 0,
+        
+        /** Combo multiplier */
+        comboMultiplier: 1,
+        
+        /** Last crop destroyed time */
+        lastCropTime: 0,
         
         // =======================
         // GAME ARENA SETTINGS
         // =======================
         
         /** Game arena width in pixels */
-        arenaWidth: 800,
+        arenaWidth: 1000,
         
         /** Game arena height in pixels */
-        arenaHeight: 350,
+        arenaHeight: 600,
         
         // =======================
         // PLAYER CHARACTER
@@ -57,10 +75,14 @@ function emuGame() {
         /** Player emu object with position and state */
         player: {
             x: 100,              // X position in pixels
-            y: 150,              // Y position in pixels
+            y: 300,              // Y position in pixels
+            vx: 0,               // X velocity
+            vy: 0,               // Y velocity
             direction: 1,        // 1 for right, -1 for left (affects sprite direction)
             moving: false,       // Whether the emu is currently moving (for animation)
-            speed: 5             // Movement speed in pixels per frame
+            speed: 0.8,          // Acceleration
+            maxSpeed: 6,         // Maximum speed
+            friction: 0.85       // Friction/deceleration
         },
         
         // =======================
@@ -99,6 +121,12 @@ function emuGame() {
          */
         init() {
             this.setupGame();
+            
+            // Load player name from storage if available
+            if (window.StorageManager) {
+                const prefs = window.StorageManager.getPreferences();
+                this.playerName = prefs.username || '';
+            }
         },
         
         /**
@@ -106,17 +134,9 @@ function emuGame() {
          * Creates all game objects in their starting positions
          */
         setupGame() {
-            // Initialize crops in a semi-random grid pattern
+            // Initialize crops - start with just a few
             this.crops = [];
-            for (let i = 0; i < 20; i++) {
-                this.crops.push({
-                    id: i,
-                    // Position crops in a 5x4 grid with some randomization
-                    x: (i % 5) * 150 + 200 + Math.random() * 50,
-                    y: Math.floor(i / 5) * 80 + 50 + Math.random() * 30,
-                    destroyed: false
-                });
-            }
+            this.spawnCrops(8); // Start with 8 crops
             
             // Initialize soldiers at strategic positions
             this.soldiers = [
@@ -136,12 +156,35 @@ function emuGame() {
             // Reset game state
             this.bullets = [];
             this.score = 0;
-            this.lives = 3;
+            this.lives = 10;
             this.cropsDestroyed = 0;
+            this.difficulty = 1;
+            this.timeSurvived = 0;
+            this.comboMultiplier = 1;
+            this.lastCropTime = 0;
             
-            // Reset player position
-            this.player.x = 100;
-            this.player.y = 150;
+            // Reset player position and velocity
+            this.player.x = 500;
+            this.player.y = 300;
+            this.player.vx = 0;
+            this.player.vy = 0;
+        },
+        
+        /**
+         * Spawn new crops randomly in the arena
+         * 
+         * @param {number} count - Number of crops to spawn
+         */
+        spawnCrops(count) {
+            const cropId = this.crops.length;
+            for (let i = 0; i < count; i++) {
+                this.crops.push({
+                    id: cropId + i,
+                    x: Math.random() * (this.arenaWidth - 100) + 50,
+                    y: Math.random() * (this.arenaHeight - 100) + 50,
+                    destroyed: false
+                });
+            }
         },
         
         // =======================
@@ -155,6 +198,7 @@ function emuGame() {
         startGame() {
             this.gameState = 'playing';
             this.setupGame();
+            this.gameStartTime = Date.now(); // Track start time
             this.startGameLoop();
         },
         
@@ -201,6 +245,14 @@ function emuGame() {
             // Only update if game is actively being played
             if (this.gameState !== 'playing') return;
             
+            // Update time survived
+            if (this.gameStartTime) {
+                this.timeSurvived = Math.floor((Date.now() - this.gameStartTime) / 1000);
+            }
+            
+            // Apply velocity to player position
+            this.updatePlayerMovement();
+            
             // Update bullet positions and remove off-screen bullets
             this.updateBullets();
             
@@ -210,17 +262,66 @@ function emuGame() {
             // Move AI-controlled emus
             this.moveOtherEmus();
             
-            // Check if player has won (all crops destroyed)
-            if (this.cropsDestroyed >= 20) {
-                this.gameState = 'victory';
-                this.stopGameLoop();
-            }
+            // Spawn new crops periodically
+            this.manageCropSpawning();
             
-            // Check if player has lost (no lives remaining)
+            // Increase difficulty over time
+            this.updateDifficulty();
+            
+            // Check if player has lost (no lives remaining) - NO VICTORY, ENDLESS MODE
             if (this.lives <= 0) {
                 this.gameState = 'gameOver';
                 this.stopGameLoop();
+                this.handleGameEnd(false); // Game Over
             }
+        },
+        
+        /**
+         * Update player movement with velocity and friction
+         */
+        updatePlayerMovement() {
+            // Apply friction
+            this.player.vx *= this.player.friction;
+            this.player.vy *= this.player.friction;
+            
+            // Stop if moving very slowly
+            if (Math.abs(this.player.vx) < 0.1) this.player.vx = 0;
+            if (Math.abs(this.player.vy) < 0.1) this.player.vy = 0;
+            
+            // Update position
+            this.player.x += this.player.vx;
+            this.player.y += this.player.vy;
+            
+            // Keep player in bounds
+            this.player.x = Math.max(20, Math.min(this.arenaWidth - 20, this.player.x));
+            this.player.y = Math.max(20, Math.min(this.arenaHeight - 20, this.player.y));
+            
+            // Update moving state for animation
+            this.player.moving = Math.abs(this.player.vx) > 0.5 || Math.abs(this.player.vy) > 0.5;
+        },
+        
+        /**
+         * Manage crop spawning - keep spawning crops as player destroys them
+         */
+        manageCropSpawning() {
+            // Remove destroyed crops
+            this.crops = this.crops.filter(crop => !crop.destroyed);
+            
+            // Keep a minimum number of crops on screen (scales with difficulty)
+            const minCrops = Math.min(8 + Math.floor(this.difficulty / 2), 15);
+            const activeCrops = this.crops.length;
+            
+            if (activeCrops < minCrops) {
+                this.spawnCrops(minCrops - activeCrops);
+            }
+        },
+        
+        /**
+         * Increase difficulty over time
+         */
+        updateDifficulty() {
+            // Increase difficulty every 10 seconds
+            this.difficulty = 1 + Math.floor(this.timeSurvived / 10);
         },
         
         /**
@@ -245,7 +346,7 @@ function emuGame() {
         
         /**
          * Handle keyboard input for player movement
-         * Responds to arrow key presses
+         * Responds to arrow key presses with velocity-based movement
          * 
          * @param {KeyboardEvent} event - The keyboard event
          */
@@ -256,44 +357,46 @@ function emuGame() {
             const key = event.key;
             let moved = false;
             
-            // Process arrow key input
+            // Process arrow key input - apply acceleration
             switch (key) {
                 case 'ArrowUp':
-                    if (this.player.y > 0) {
-                        this.player.y -= this.player.speed;
-                        moved = true;
-                    }
+                case 'w':
+                case 'W':
+                    this.player.vy -= this.player.speed;
+                    moved = true;
                     break;
                 case 'ArrowDown':
-                    if (this.player.y < this.arenaHeight - 40) {
-                        this.player.y += this.player.speed;
-                        moved = true;
-                    }
+                case 's':
+                case 'S':
+                    this.player.vy += this.player.speed;
+                    moved = true;
                     break;
                 case 'ArrowLeft':
-                    if (this.player.x > 0) {
-                        this.player.x -= this.player.speed;
-                        this.player.direction = -1; // Face left
-                        moved = true;
-                    }
+                case 'a':
+                case 'A':
+                    this.player.vx -= this.player.speed;
+                    this.player.direction = -1; // Face left
+                    moved = true;
                     break;
                 case 'ArrowRight':
-                    if (this.player.x < this.arenaWidth - 40) {
-                        this.player.x += this.player.speed;
-                        this.player.direction = 1; // Face right
-                        moved = true;
-                    }
+                case 'd':
+                case 'D':
+                    this.player.vx += this.player.speed;
+                    this.player.direction = 1; // Face right
+                    moved = true;
                     break;
             }
             
-            // If player moved, show movement animation and prevent default
+            // Clamp velocity to max speed
+            if (Math.abs(this.player.vx) > this.player.maxSpeed) {
+                this.player.vx = Math.sign(this.player.vx) * this.player.maxSpeed;
+            }
+            if (Math.abs(this.player.vy) > this.player.maxSpeed) {
+                this.player.vy = Math.sign(this.player.vy) * this.player.maxSpeed;
+            }
+            
+            // If player moved, prevent default
             if (moved) {
-                this.player.moving = true;
-                // Stop movement animation after brief delay
-                setTimeout(() => {
-                    this.player.moving = false;
-                }, 200);
-                
                 event.preventDefault(); // Prevent page scrolling
             }
         },
@@ -320,8 +423,8 @@ function emuGame() {
                 const dy = target.y - soldier.y;
                 const distance = Math.sqrt(dx * dx + dy * dy);
                 
-                // Normalize direction and set bullet speed
-                const speed = 3;
+                // Normalize direction and set bullet speed (increases with difficulty)
+                const speed = 3 + (this.difficulty * 0.2);
                 const vx = (dx / distance) * speed;
                 const vy = (dy / distance) * speed;
                 
@@ -345,12 +448,25 @@ function emuGame() {
          * Handles crop destruction and bullet hits
          */
         checkCollisions() {
+            const currentTime = Date.now();
+            
             // Check player collision with crops
             this.crops.forEach(crop => {
                 if (!crop.destroyed && this.isColliding(this.player, crop, 30)) {
                     crop.destroyed = true;
                     this.cropsDestroyed++;
-                    this.score += 10;
+                    
+                    // Combo system - if destroying crops quickly, increase multiplier
+                    if (currentTime - this.lastCropTime < 2000) {
+                        this.comboMultiplier = Math.min(this.comboMultiplier + 0.5, 5);
+                    } else {
+                        this.comboMultiplier = 1;
+                    }
+                    this.lastCropTime = currentTime;
+                    
+                    // Score with combo multiplier and difficulty bonus
+                    const points = Math.floor(10 * this.comboMultiplier * (1 + this.difficulty * 0.1));
+                    this.score += points;
                 }
             });
             
@@ -414,6 +530,80 @@ function emuGame() {
         },
         
         // =======================
+        // GAME END HANDLING
+        // =======================
+        
+        /**
+         * Handle game end - save stats and submit to leaderboard
+         * ENDLESS MODE - only game over, no victory
+         */
+        handleGameEnd() {
+            // Calculate time played in seconds
+            const timePlayed = this.gameStartTime ? Math.floor((Date.now() - this.gameStartTime) / 1000) : 0;
+            
+            // Save stats to localStorage
+            if (window.StorageManager) {
+                const stats = {
+                    gamesPlayed: 1,
+                    gamesWon: 0,  // No wins in endless mode
+                    gamesLost: 1,
+                    score: this.score,
+                    cropsDestroyed: this.cropsDestroyed,
+                    timePlayed: timePlayed
+                };
+                
+                window.StorageManager.savePlayerStats(stats);
+                console.log('💾 Player stats saved to localStorage');
+                console.log('📊 Final Score:', this.score, 'Crops:', this.cropsDestroyed, 'Time:', timePlayed + 's');
+            }
+            
+            // Always submit to leaderboard (endless mode - all games count)
+            console.log('🎮 Game Over - Name:', this.playerName || 'Anonymous', 'Score:', this.score);
+            
+            if (window.FirestoreManager) {
+                console.log('✅ Submitting to leaderboard...');
+                
+                // Use player name or "Anonymous Emu" if no name provided
+                const displayName = this.playerName || 'Anonymous Emu';
+                
+                const scoreData = {
+                    playerName: displayName,
+                    score: this.score,
+                    cropsDestroyed: this.cropsDestroyed,
+                    timePlayed: timePlayed
+                };
+                
+                window.FirestoreManager.submitScore(scoreData)
+                    .then(success => {
+                        if (success) {
+                            console.log('🏆 Score submitted to global leaderboard!');
+                            console.log('📊 Global games played incremented');
+                            console.log('📝 Leaderboard entry:', scoreData);
+                        } else {
+                            console.error('❌ Score submission failed');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('❌ Error submitting score:', error);
+                    });
+            } else {
+                console.error('❌ FirestoreManager not available');
+            }
+        },
+        
+        /**
+         * Save player name to preferences
+         */
+        savePlayerName() {
+            if (window.StorageManager && this.playerName) {
+                const prefs = window.StorageManager.getPreferences();
+                prefs.username = this.playerName;
+                window.StorageManager.savePreferences(prefs);
+                console.log('👤 Player name saved:', this.playerName);
+            }
+        },
+        
+        // =======================
         // GAME RESET
         // =======================
         
@@ -428,3 +618,4 @@ function emuGame() {
         }
     };
 }
+

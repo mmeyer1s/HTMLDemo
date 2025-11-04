@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firestore Data Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-4xl font-bold mb-8">Firestore Data Loading Test</h1>
+        
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h2 class="text-2xl font-bold mb-4">Test Results</h2>
+            <div id="results" class="space-y-2">
+                <p class="text-gray-600">Running tests...</p>
+            </div>
+        </div>
+        
+        <div class="bg-blue-50 rounded-lg p-6 mb-6">
+            <h3 class="text-xl font-bold mb-2">Manual Test Button</h3>
+            <button onclick="runManualTest()" 
+                    class="bg-blue-500 text-white px-6 py-3 rounded-lg hover:bg-blue-600">
+                🧪 Run Manual Test
+            </button>
+        </div>
+        
+        <div class="bg-gray-50 rounded-lg p-6">
+            <h3 class="text-xl font-bold mb-2">Console Logs</h3>
+            <p class="text-sm text-gray-600">Open browser console (F12) to see detailed logs</p>
+            <div id="console-output" class="mt-4 bg-gray-900 text-green-400 p-4 rounded font-mono text-sm max-h-96 overflow-y-auto">
+                Console output will appear here...
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase Configuration -->
+    <script type="module" src="js/firebase-config.js"></script>
+    
+    <!-- Firestore Manager -->
+    <script type="module" src="js/firestore-manager.js"></script>
+    
+    <script type="module">
+        import { FirestoreManager } from './js/firestore-manager.js';
+        
+        const resultsDiv = document.getElementById('results');
+        const consoleDiv = document.getElementById('console-output');
+        
+        // Custom console logger
+        function log(message, type = 'info') {
+            console.log(message);
+            const color = type === 'error' ? 'text-red-400' : type === 'success' ? 'text-green-400' : 'text-blue-400';
+            consoleDiv.innerHTML += `<div class="${color}">${message}</div>`;
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+        
+        function addResult(icon, message, status) {
+            const statusColor = status === 'success' ? 'text-green-600' : status === 'error' ? 'text-red-600' : 'text-yellow-600';
+            resultsDiv.innerHTML += `
+                <div class="flex items-center space-x-2 p-2 rounded ${status === 'success' ? 'bg-green-50' : status === 'error' ? 'bg-red-50' : 'bg-yellow-50'}">
+                    <span class="text-2xl">${icon}</span>
+                    <span class="${statusColor} font-medium">${message}</span>
+                </div>
+            `;
+        }
+        
+        async function runTests() {
+            resultsDiv.innerHTML = '<p class="text-gray-600">Running tests...</p>';
+            consoleDiv.innerHTML = '';
+            
+            log('🧪 Starting Firestore tests...', 'info');
+            
+            // Test 1: Check if FirestoreManager exists
+            await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2 seconds for initialization
+            
+            if (typeof window.FirestoreManager === 'undefined') {
+                log('❌ FirestoreManager not found in window', 'error');
+                addResult('❌', 'FirestoreManager not loaded', 'error');
+                return;
+            }
+            
+            log('✅ FirestoreManager found', 'success');
+            addResult('✅', 'FirestoreManager loaded', 'success');
+            
+            // Test 2: Check if Firestore is available
+            if (!window.FirestoreManager.isAvailable()) {
+                log('❌ Firestore not available', 'error');
+                addResult('❌', 'Firestore not available', 'error');
+                return;
+            }
+            
+            log('✅ Firestore is available', 'success');
+            addResult('✅', 'Firestore available', 'success');
+            
+            // Test 3: Get visitor count
+            try {
+                log('📊 Fetching visitor count...', 'info');
+                const visitorCount = await window.FirestoreManager.getVisitorCount();
+                log(`✅ Visitor count: ${visitorCount}`, 'success');
+                addResult('👥', `Visitor Count: ${visitorCount}`, visitorCount > 0 ? 'success' : 'warning');
+            } catch (error) {
+                log(`❌ Failed to get visitor count: ${error.message}`, 'error');
+                addResult('❌', `Visitor count failed: ${error.message}`, 'error');
+            }
+            
+            // Test 4: Get global stats
+            try {
+                log('📊 Fetching global stats...', 'info');
+                const globalStats = await window.FirestoreManager.getGlobalStats();
+                log(`✅ Global stats: ${JSON.stringify(globalStats)}`, 'success');
+                addResult('🌍', `Games Played: ${globalStats.totalGamesPlayed || 0}`, 'success');
+                addResult('📊', `Total Visits: ${globalStats.totalVisits || 0}`, 'success');
+            } catch (error) {
+                log(`❌ Failed to get global stats: ${error.message}`, 'error');
+                addResult('❌', `Global stats failed: ${error.message}`, 'error');
+            }
+            
+            // Test 5: Get leaderboard
+            try {
+                log('🏆 Fetching leaderboard...', 'info');
+                const leaderboard = await window.FirestoreManager.getTopScores(10);
+                log(`✅ Leaderboard entries: ${leaderboard.length}`, 'success');
+                addResult('🏆', `Leaderboard entries: ${leaderboard.length}`, leaderboard.length > 0 ? 'success' : 'warning');
+            } catch (error) {
+                log(`❌ Failed to get leaderboard: ${error.message}`, 'error');
+                addResult('❌', `Leaderboard failed: ${error.message}`, 'error');
+            }
+            
+            log('✅ All tests completed!', 'success');
+        }
+        
+        window.runManualTest = runTests;
+        
+        // Auto-run tests on page load
+        window.addEventListener('load', () => {
+            log('🔥 Page loaded, waiting 3 seconds...', 'info');
+            setTimeout(runTests, 3000);
+        });
+    </script>
+</body>
+</html>
+

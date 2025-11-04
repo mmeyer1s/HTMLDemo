@@ -87,9 +87,9 @@
                     <a href="#timeline" class="text-gray-600 hover:text-amber-600 transition-colors">Timeline</a>
                     <a href="#statistics" class="text-gray-600 hover:text-amber-600 transition-colors">Statistics</a>
                     <a href="#emu-game" class="text-gray-600 hover:text-amber-600 transition-colors">Play Game</a>
+                    <a href="#statistics-dashboard" class="text-gray-600 hover:text-amber-600 transition-colors">Leaderboard</a>
                     <a href="#gallery" class="text-gray-600 hover:text-amber-600 transition-colors">Gallery</a>
                     <a href="pages/about.html" class="text-gray-600 hover:text-amber-600 transition-colors">About</a>
-                    <a href="pages/timeline-detail.html" class="text-gray-600 hover:text-amber-600 transition-colors">Detailed Timeline</a>
                 </div>
             </div>
         </div>
@@ -391,105 +391,151 @@
     <section id="emu-game" class="py-20 bg-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center mb-16">
-                <h2 class="text-4xl md:text-5xl font-cinzel font-bold text-gray-800 mb-4">Play as the Emus!</h2>
-                <p class="text-xl text-gray-600">Experience the Great Emu War from the winning side</p>
+                <h2 class="text-4xl md:text-5xl font-cinzel font-bold text-gray-800 mb-4">Endless Emu Survival!</h2>
+                <p class="text-xl text-gray-600">How long can you survive against the Australian military?</p>
+                <div class="mt-4 inline-flex items-center space-x-2 bg-amber-100 px-6 py-3 rounded-full">
+                    <span class="text-2xl">🏆</span>
+                    <span class="font-semibold text-amber-800">Compete for the highest score!</span>
+                </div>
             </div>
             
             <div class="bg-gradient-to-br from-amber-100 to-orange-100 rounded-2xl p-8 shadow-xl" 
                  x-data="emuGame()">
                 <div class="relative">
                     <!-- Game Arena -->
-                    <div class="bg-gradient-to-br from-green-200 to-green-300 rounded-2xl h-96 relative overflow-hidden shadow-inner border-4 border-green-400 select-none" 
+                    <div class="bg-gradient-to-br from-green-200 to-green-300 rounded-2xl relative overflow-hidden shadow-inner border-4 border-green-400 select-none" 
+                         style="height: 600px;"
                          tabindex="0" 
-                         @keydown.window="handleKeyPress($event)"
+                         @keydown.window="if(gameState === 'playing') handleKeyPress($event)"
                          @click="$el.focus()">
                         
                         <!-- Game Background Elements -->
                         <!-- Wheat Fields -->
-                        <div class="absolute inset-0 opacity-30">
+                        <div class="absolute inset-0">
                             <template x-for="crop in crops" :key="crop.id">
-                                <div class="absolute text-2xl transition-all duration-300" 
-                                     :style="`left: ${crop.x}px; top: ${crop.y}px; opacity: ${crop.destroyed ? 0 : 1}`"
+                                <div class="absolute crop-sprite" 
+                                     :class="{ 'destroyed': crop.destroyed }"
+                                     :style="`left: ${crop.x}px; top: ${crop.y}px`"
                                      x-show="!crop.destroyed">🌾</div>
                             </template>
                         </div>
                         
                         <!-- Soldiers and Bullets -->
                         <template x-for="soldier in soldiers" :key="soldier.id">
-                            <div class="absolute text-2xl" 
+                            <div class="absolute soldier-sprite" 
                                  :style="`left: ${soldier.x}px; top: ${soldier.y}px`">🪖</div>
                         </template>
                         
                         <template x-for="bullet in bullets" :key="bullet.id">
-                            <div class="absolute w-2 h-1 bg-yellow-400 rounded-full" 
+                            <div class="absolute bullet-sprite" 
                                  :style="`left: ${bullet.x}px; top: ${bullet.y}px`"></div>
                         </template>
                         
                         <!-- Player Emu -->
-                        <div class="absolute text-3xl transition-all duration-100 z-10" 
+                        <div class="absolute emu-sprite z-10" 
                              :style="`left: ${player.x}px; top: ${player.y}px; transform: scaleX(${player.direction})`"
-                             :class="{ 'animate-bounce': player.moving }">🦆</div>
+                             :class="{ 'running': player.moving }">🦆</div>
                         
                         <!-- Other Emus -->
                         <template x-for="emu in otherEmus" :key="emu.id">
-                            <div class="absolute text-2xl animate-pulse" 
+                            <div class="absolute text-2xl opacity-70 animate-pulse" 
                                  :style="`left: ${emu.x}px; top: ${emu.y}px`">🦆</div>
                         </template>
                         
                         <!-- Game UI Overlay -->
-                        <div class="absolute top-4 left-4 bg-white/90 rounded-lg p-3 shadow-lg">
-                            <div class="text-sm space-y-1">
-                                <div><strong>Score:</strong> <span x-text="score"></span></div>
-                                <div><strong>Crops Destroyed:</strong> <span x-text="cropsDestroyed"></span>/20</div>
-                                <div><strong>Lives:</strong> <span x-text="lives"></span>/3</div>
+                        <div class="absolute top-4 left-4 bg-white/95 rounded-xl p-4 shadow-xl border-2 border-amber-400">
+                            <div class="text-sm space-y-2">
+                                <div class="text-2xl font-bold text-amber-600">
+                                    <span x-text="score"></span> 🏆
+                                </div>
+                                <div class="text-xs space-y-1">
+                                    <div><strong>Crops:</strong> <span x-text="cropsDestroyed"></span></div>
+                                    <div><strong>Time:</strong> <span x-text="timeSurvived"></span>s</div>
+                                    <div><strong>Lives:</strong> <span x-text="lives"></span>❤️</div>
+                                    <div x-show="comboMultiplier > 1" class="text-orange-600 font-bold">
+                                        Combo x<span x-text="comboMultiplier.toFixed(1)"></span> 🔥
+                                    </div>
+                                    <div class="text-purple-600">
+                                        <strong>Level:</strong> <span x-text="difficulty"></span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         
-                        <!-- Victory/Game Over Messages -->
-                        <div x-show="gameState === 'victory'" 
-                             class="absolute inset-0 bg-black/75 flex items-center justify-center z-20">
-                            <div class="bg-white rounded-2xl p-8 text-center shadow-2xl">
-                                <div class="text-6xl mb-4">🏆</div>
-                                <h3 class="text-3xl font-bold text-green-600 mb-2">Victory!</h3>
-                                <p class="text-gray-700 mb-4">The emus have successfully destroyed the crops!</p>
-                                <p class="text-sm text-gray-600 mb-4">Final Score: <span x-text="score" class="font-bold"></span></p>
-                                <button @click="resetGame()" 
-                                        class="bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 transition-colors">
-                                    Play Again
-                                </button>
-                            </div>
-                        </div>
-                        
+                        <!-- Game Over Message -->
                         <div x-show="gameState === 'gameOver'" 
-                             class="absolute inset-0 bg-black/75 flex items-center justify-center z-20">
-                            <div class="bg-white rounded-2xl p-8 text-center shadow-2xl">
-                                <div class="text-6xl mb-4">💀</div>
-                                <h3 class="text-3xl font-bold text-red-600 mb-2">Game Over!</h3>
-                                <p class="text-gray-700 mb-4">The military got you this time...</p>
-                                <p class="text-sm text-gray-600 mb-4">Final Score: <span x-text="score" class="font-bold"></span></p>
+                             class="absolute inset-0 bg-black/85 flex items-center justify-center z-20">
+                            <div class="bg-white rounded-3xl p-10 text-center shadow-2xl max-w-lg">
+                                <div class="text-8xl mb-4">🦆💥</div>
+                                <h3 class="text-4xl font-bold text-red-600 mb-3">Game Over!</h3>
+                                <p class="text-gray-700 mb-6 text-lg">The military finally caught you!</p>
+                                
+                                <div class="bg-amber-50 rounded-xl p-6 mb-6 space-y-3">
+                                    <div class="text-3xl font-bold text-amber-600">
+                                        <span x-text="score"></span> Points 🏆
+                                    </div>
+                                    <div class="grid grid-cols-3 gap-4 text-sm">
+                                        <div>
+                                            <div class="font-bold text-gray-800" x-text="cropsDestroyed"></div>
+                                            <div class="text-gray-600">Crops</div>
+                                        </div>
+                                        <div>
+                                            <div class="font-bold text-gray-800" x-text="timeSurvived + 's'"></div>
+                                            <div class="text-gray-600">Survived</div>
+                                        </div>
+                                        <div>
+                                            <div class="font-bold text-gray-800" x-text="'Lvl ' + difficulty"></div>
+                                            <div class="text-gray-600">Level</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
                                 <button @click="resetGame()" 
-                                        class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors">
-                                    Try Again
+                                        class="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-8 py-4 rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all duration-200 text-lg font-semibold shadow-lg w-full">
+                                    🎮 Play Again
                                 </button>
                             </div>
                         </div>
                         
                         <!-- Instructions Overlay -->
                         <div x-show="gameState === 'instructions'" 
-                             class="absolute inset-0 bg-black/75 flex items-center justify-center z-20">
-                            <div class="bg-white rounded-2xl p-8 text-center shadow-2xl max-w-md">
-                                <div class="text-6xl mb-4">🦆</div>
-                                <h3 class="text-2xl font-bold text-gray-800 mb-4">How to Play</h3>
-                                <div class="text-left space-y-2 mb-6">
-                                    <p><strong>🎯 Objective:</strong> Destroy all 20 wheat crops</p>
-                                    <p><strong>⌨️ Controls:</strong> Use arrow keys to move</p>
-                                    <p><strong>🌾 Scoring:</strong> +10 points per crop destroyed</p>
-                                    <p><strong>💥 Avoid:</strong> Bullets from soldiers (3 lives)</p>
-                                    <p><strong>👥 Help:</strong> Other emus distract soldiers</p>
+                             class="absolute inset-0 bg-black/75 flex items-center justify-center z-50"
+                             @click.self="false">
+                            <div class="bg-white rounded-2xl p-8 text-center shadow-2xl max-w-md w-full mx-4"
+                                 @click.stop>
+                                <div class="text-7xl mb-4">🦆⚔️</div>
+                                <h3 class="text-3xl font-bold text-gray-800 mb-2">Endless Emu Survival!</h3>
+                                <p class="text-amber-600 font-semibold mb-4">How long can you survive?</p>
+                                <div class="text-left space-y-2 mb-6 bg-amber-50 p-4 rounded-lg">
+                                    <p><strong>🎯 Objective:</strong> Survive and destroy crops for high score!</p>
+                                    <p><strong>⌨️ Controls:</strong> Arrow keys or WASD to move</p>
+                                    <p><strong>🌾 Scoring:</strong> Chain crops for combo multipliers!</p>
+                                    <p><strong>💥 Avoid:</strong> Bullets from soldiers (10 lives)</p>
+                                    <p><strong>🔥 Challenge:</strong> Difficulty increases every 10 seconds!</p>
+                                    <p class="text-xs text-gray-600 mt-3">💡 Crops keep spawning - survive as long as you can!</p>
                                 </div>
+                                
+                                <!-- Player Name Input -->
+                                <div class="mb-6">
+                                    <label for="playerNameInput" class="block text-sm font-medium text-gray-700 mb-2">
+                                        Enter Your Name (Optional)
+                                    </label>
+                                    <input type="text" 
+                                           id="playerNameInput"
+                                           x-model="playerName" 
+                                           @blur="savePlayerName()"
+                                           @keydown.stop
+                                           @keyup.stop
+                                           @keypress.stop
+                                           placeholder="Anonymous Emu"
+                                           maxlength="20"
+                                           class="w-full px-4 py-2 text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-transparent focus:outline-none">
+                                    <p class="text-xs text-gray-500 mt-1">All scores are submitted to the global leaderboard!</p>
+                                </div>
+                                
                                 <button @click="startGame()" 
-                                        class="bg-amber-500 text-white px-8 py-3 rounded-lg hover:bg-amber-600 transition-colors text-lg font-semibold">
-                                    Start the War! ⚔️
+                                        class="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-8 py-4 rounded-xl hover:from-amber-600 hover:to-orange-600 transition-all duration-200 text-xl font-bold w-full shadow-lg">
+                                    🎮 Start Survival Mode!
                                 </button>
                             </div>
                         </div>
@@ -500,43 +546,58 @@
                         <div class="bg-white rounded-xl p-6 shadow-lg">
                             <h3 class="text-xl font-bold text-gray-800 mb-3 flex items-center">
                                 <span class="text-2xl mr-2">🎮</span>
-                                Game Controls
+                                Game Controls & Features
                             </h3>
-                            <div class="space-y-2 text-gray-700">
-                                <div class="flex items-center space-x-3">
-                                    <div class="flex space-x-1">
-                                        <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">↑</kbd>
-                                        <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">↓</kbd>
-                                        <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">←</kbd>
-                                        <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">→</kbd>
+                            <div class="space-y-3 text-gray-700">
+                                <div>
+                                    <div class="flex items-center space-x-2 mb-1">
+                                        <div class="flex space-x-1">
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">↑</kbd>
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">↓</kbd>
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">←</kbd>
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">→</kbd>
+                                        </div>
+                                        <span class="font-semibold">or</span>
+                                        <div class="flex space-x-1">
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">W</kbd>
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">A</kbd>
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">S</kbd>
+                                            <kbd class="px-2 py-1 bg-gray-200 rounded text-xs">D</kbd>
+                                        </div>
                                     </div>
-                                    <span>Move your emu</span>
+                                    <p class="text-sm text-gray-600">Smooth momentum-based movement</p>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <span class="text-2xl">🔥</span>
+                                    <span>Chain crops for <strong>combo multipliers</strong></span>
+                                </div>
+                                <div class="flex items-center space-x-3">
+                                    <span class="text-2xl">⚡</span>
+                                    <span>Difficulty increases every 10 seconds</span>
                                 </div>
                                 <div class="flex items-center space-x-3">
                                     <span class="text-2xl">🌾</span>
-                                    <span>Walk into crops to destroy them</span>
-                                </div>
-                                <div class="flex items-center space-x-3">
-                                    <span class="text-2xl">💥</span>
-                                    <span>Avoid soldier bullets</span>
+                                    <span>Endless crops - survive as long as possible!</span>
                                 </div>
                             </div>
                         </div>
                         
                         <div class="bg-white rounded-xl p-6 shadow-lg">
                             <h3 class="text-xl font-bold text-gray-800 mb-3 flex items-center">
-                                <span class="text-2xl mr-2">📜</span>
-                                Historical Context
+                                <span class="text-2xl mr-2">🏆</span>
+                                Scoring & Strategy
                             </h3>
                             <div class="space-y-2 text-gray-700 text-sm">
-                                <p>In the real Great Emu War, the emus used superior tactics:</p>
+                                <p><strong>Combo System:</strong> Destroy crops quickly to build combos (up to 5x multiplier!)</p>
+                                <p><strong>Difficulty Scaling:</strong> Game gets harder every 10 seconds - faster bullets, more crops</p>
+                                <p><strong>Strategy Tips:</strong></p>
                                 <ul class="list-disc list-inside space-y-1 ml-4">
-                                    <li>Scattered when under fire</li>
-                                    <li>Regrouped quickly elsewhere</li>
-                                    <li>Used their speed (50 km/h) effectively</li>
-                                    <li>Overwhelmed military with numbers</li>
+                                    <li>Use momentum to dodge bullets</li>
+                                    <li>Chain crops for maximum points</li>
+                                    <li>Let other emus distract soldiers</li>
+                                    <li>Balance risk vs reward</li>
                                 </ul>
-                                <p class="mt-3 italic">Now you can experience their winning strategy!</p>
+                                <p class="mt-3 italic text-amber-600 font-semibold">How high can you score? 🎯</p>
                             </div>
                         </div>
                     </div>
@@ -753,6 +814,208 @@
     </section>
 
     <!-- ==============================================
+         STATISTICS & LEADERBOARD SECTION
+         Personal and global statistics dashboard
+         ============================================== -->
+    <section id="statistics-dashboard" class="py-20 bg-gradient-to-br from-indigo-50 to-purple-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" x-data="statisticsDashboard()">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl md:text-5xl font-cinzel font-bold text-gray-800 mb-4">Statistics & Leaderboard</h2>
+                <p class="text-xl text-gray-600">Track your progress and compete globally</p>
+            </div>
+            
+            <!-- Visitor Counter -->
+            <div class="mb-8 text-center" x-data="visitorCounter()">
+                <div class="inline-block bg-white rounded-xl px-8 py-4 shadow-lg">
+                    <span class="text-gray-600 mr-2">👥 Total Visitors:</span>
+                    <span class="text-2xl font-bold text-indigo-600" x-text="getFormattedCount()"></span>
+                    <div class="text-xs text-gray-400 mt-1" x-show="loading">Loading from Firestore...</div>
+                    <div class="text-xs text-gray-400 mt-1" x-show="!loading && count === 0">⚠️ No data loaded</div>
+                </div>
+            </div>
+            
+            <!-- Tab Navigation -->
+            <div class="flex justify-center mb-8 space-x-4">
+                <button @click="switchTab('personal')" 
+                        :class="activeTab === 'personal' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-indigo-50'"
+                        class="px-6 py-3 rounded-lg font-semibold transition-colors shadow-md">
+                    📊 Personal Stats
+                </button>
+                <button @click="switchTab('leaderboard')" 
+                        :class="activeTab === 'leaderboard' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-indigo-50'"
+                        class="px-6 py-3 rounded-lg font-semibold transition-colors shadow-md">
+                    🏆 Global Leaderboard
+                </button>
+                <button @click="switchTab('global')" 
+                        :class="activeTab === 'global' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-indigo-50'"
+                        class="px-6 py-3 rounded-lg font-semibold transition-colors shadow-md">
+                    🌍 Global Stats
+                </button>
+            </div>
+            
+            <!-- Personal Stats Tab -->
+            <div x-show="activeTab === 'personal'" x-transition.opacity class="bg-white rounded-2xl p-8 shadow-xl">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold text-gray-800">Your Personal Statistics</h3>
+                    <div class="space-x-2">
+                        <button @click="exportStats()" 
+                                class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors text-sm">
+                            📥 Export
+                        </button>
+                        <button @click="resetPersonalStats()" 
+                                class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors text-sm">
+                            🗑️ Reset
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl p-6">
+                        <div class="text-3xl mb-2">🎮</div>
+                        <div class="text-3xl font-bold text-blue-600" x-text="personalStats.gamesPlayed"></div>
+                        <p class="text-gray-700 font-medium">Games Played</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-green-50 to-green-100 rounded-xl p-6">
+                        <div class="text-3xl mb-2">🏆</div>
+                        <div class="text-3xl font-bold text-green-600" x-text="personalStats.gamesWon"></div>
+                        <p class="text-gray-700 font-medium">Games Won</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl p-6">
+                        <div class="text-3xl mb-2">⭐</div>
+                        <div class="text-3xl font-bold text-purple-600" x-text="personalStats.highScore"></div>
+                        <p class="text-gray-700 font-medium">High Score</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-amber-50 to-amber-100 rounded-xl p-6">
+                        <div class="text-3xl mb-2">📈</div>
+                        <div class="text-3xl font-bold text-amber-600" x-text="getWinRate() + '%'"></div>
+                        <p class="text-gray-700 font-medium">Win Rate</p>
+                    </div>
+                </div>
+                
+                <div class="mt-8 grid md:grid-cols-3 gap-6">
+                    <div class="bg-gray-50 rounded-xl p-6">
+                        <p class="text-gray-600 mb-2">Total Score</p>
+                        <p class="text-2xl font-bold text-gray-800" x-text="personalStats.totalScore.toLocaleString()"></p>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-xl p-6">
+                        <p class="text-gray-600 mb-2">Crops Destroyed</p>
+                        <p class="text-2xl font-bold text-gray-800" x-text="personalStats.totalCropsDestroyed.toLocaleString()"></p>
+                    </div>
+                    
+                    <div class="bg-gray-50 rounded-xl p-6">
+                        <p class="text-gray-600 mb-2">Time Played</p>
+                        <p class="text-2xl font-bold text-gray-800" x-text="formatTime(personalStats.totalTimePlayed)"></p>
+                    </div>
+                </div>
+                
+                <div class="mt-6 text-center text-sm text-gray-500">
+                    <p>Last played: <span x-text="formatDate(personalStats.lastPlayed)"></span></p>
+                </div>
+            </div>
+            
+            <!-- Leaderboard Tab -->
+            <div x-show="activeTab === 'leaderboard'" x-transition.opacity class="bg-white rounded-2xl p-8 shadow-xl">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold text-gray-800">🏆 Global Leaderboard</h3>
+                    <button @click="loadLeaderboard()" 
+                            class="bg-indigo-500 text-white px-4 py-2 rounded-lg hover:bg-indigo-600 transition-colors text-sm">
+                        🔄 Refresh
+                    </button>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rank</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Player</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Score</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Crops</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <template x-if="loading.leaderboard">
+                                <tr>
+                                    <td colspan="5" class="px-6 py-4 text-center text-gray-500">Loading leaderboard...</td>
+                                </tr>
+                            </template>
+                            
+                            <template x-if="!loading.leaderboard && leaderboard.length === 0">
+                                <tr>
+                                    <td colspan="5" class="px-6 py-4 text-center text-gray-500">
+                                        No scores yet. Be the first to complete the game!
+                                    </td>
+                                </tr>
+                            </template>
+                            
+                            <template x-for="(entry, index) in leaderboard" :key="entry.id">
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="text-2xl" x-show="index === 0">🥇</span>
+                                        <span class="text-2xl" x-show="index === 1">🥈</span>
+                                        <span class="text-2xl" x-show="index === 2">🥉</span>
+                                        <span class="text-gray-600 font-medium" x-show="index > 2" x-text="index + 1"></span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm font-medium text-gray-900" x-text="entry.playerName"></div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm font-bold text-indigo-600" x-text="entry.score"></div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-600" x-text="entry.cropsDestroyed"></div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-600" x-text="formatTime(entry.timePlayed)"></div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-6 text-center text-sm text-gray-500">
+                    <p>💡 Tip: Enter your name before playing to submit your score to the global leaderboard!</p>
+                </div>
+            </div>
+            
+            <!-- Global Stats Tab -->
+            <div x-show="activeTab === 'global'" x-transition.opacity class="bg-white rounded-2xl p-8 shadow-xl">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6">🌍 Global Community Statistics</h3>
+                
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="bg-gradient-to-br from-teal-50 to-teal-100 rounded-xl p-8 text-center">
+                        <div class="text-5xl mb-4">👥</div>
+                        <div class="text-4xl font-bold text-teal-600 mb-2" x-text="globalStats.totalVisits?.toLocaleString() || 0"></div>
+                        <p class="text-gray-700 font-medium">Total Visitors</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-pink-50 to-pink-100 rounded-xl p-8 text-center">
+                        <div class="text-5xl mb-4">🎮</div>
+                        <div class="text-4xl font-bold text-pink-600 mb-2" x-text="globalStats.totalGamesPlayed?.toLocaleString() || 0"></div>
+                        <p class="text-gray-700 font-medium">Total Games Played</p>
+                    </div>
+                </div>
+                
+                <div class="mt-8 bg-gray-50 rounded-xl p-6">
+                    <h4 class="font-bold text-gray-800 mb-4">About This Data</h4>
+                    <div class="space-y-2 text-sm text-gray-600">
+                        <p>📊 Statistics are tracked using Firebase Firestore database</p>
+                        <p>🔒 Your personal data is stored locally on your device</p>
+                        <p>🌍 Global statistics are shared across all players</p>
+                        <p>🔄 Data updates in real-time</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==============================================
          FOOTER
          Site footer with credits and links
          ============================================== -->
@@ -788,6 +1051,18 @@
         <i class="fas fa-arrow-up text-xl"></i>
     </button>
 
+    <!-- Firebase Configuration -->
+    <script type="module" src="js/firebase-config.js"></script>
+    
+    <!-- Storage Manager -->
+    <script src="js/storage-manager.js"></script>
+    
+    <!-- Firestore Manager -->
+    <script type="module" src="js/firestore-manager.js"></script>
+    
+    <!-- Statistics Dashboard -->
+    <script src="js/statistics.js"></script>
+    
     <!-- Custom JavaScript Files -->
     <script src="js/game.js"></script>
     <script src="js/main.js"></script>
